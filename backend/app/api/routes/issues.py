@@ -13,6 +13,7 @@ from app.repositories.workspace_repository import WorkspaceRepository
 from app.schemas.common import APIResponse, Page, PageMeta
 from app.schemas.issue import IssueCreate, IssueOut, IssueUpdate
 from app.services.issue_service import IssueService
+from app.websockets.manager import manager
 from app.utils.pagination import get_skip_limit
 
 router = APIRouter(prefix="/issues")
@@ -77,7 +78,12 @@ async def create_issue(
         raise HTTPException(status_code=403, detail="Not authorized")
 
     issue = await IssueService().create(current_user.id, project, payload)
-    return APIResponse(data=IssueOut.model_validate(issue))
+    issue_out = IssueOut.model_validate(issue)
+    await manager.broadcast_project(
+        str(project.id),
+        {"type": "issue.created", "project_id": str(project.id), "issue": issue_out.model_dump(by_alias=True)},
+    )
+    return APIResponse(data=issue_out)
 
 
 @router.get("/{issue_id}", response_model=APIResponse[IssueOut])
@@ -117,4 +123,9 @@ async def update_issue(
         raise HTTPException(status_code=403, detail="Not authorized")
 
     issue = await IssueService().update(issue, payload)
-    return APIResponse(data=IssueOut.model_validate(issue))
+    issue_out = IssueOut.model_validate(issue)
+    await manager.broadcast_project(
+        str(project.id),
+        {"type": "issue.updated", "project_id": str(project.id), "issue": issue_out.model_dump(by_alias=True)},
+    )
+    return APIResponse(data=issue_out)

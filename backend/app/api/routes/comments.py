@@ -10,6 +10,7 @@ from app.repositories.workspace_repository import WorkspaceRepository
 from app.schemas.comment import CommentCreate, CommentOut
 from app.schemas.common import APIResponse, Page, PageMeta
 from app.services.comment_service import CommentService
+from app.websockets.manager import manager
 from app.utils.pagination import get_skip_limit
 
 router = APIRouter(prefix="/comments")
@@ -62,4 +63,14 @@ async def create_comment(
         raise HTTPException(status_code=403, detail="Not authorized")
 
     comment = await CommentService().create(issue_id, current_user.id, payload)
-    return APIResponse(data=CommentOut.model_validate(comment))
+    comment_out = CommentOut.model_validate(comment)
+    await manager.broadcast_project(
+        str(project.id),
+        {
+            "type": "comment.created",
+            "project_id": str(project.id),
+            "issue_id": str(issue_id),
+            "comment": comment_out.model_dump(by_alias=True),
+        },
+    )
+    return APIResponse(data=comment_out)

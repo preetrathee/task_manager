@@ -5,6 +5,7 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.mongo import init_db
+from app.websockets.routes import router as websocket_router
 
 
 def create_app() -> FastAPI:
@@ -28,6 +29,7 @@ def create_app() -> FastAPI:
         await init_db()
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    app.include_router(websocket_router)
 
     return app
 
