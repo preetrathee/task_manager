@@ -9,10 +9,12 @@ from app.models.issue import IssuePriority, IssueStatus, IssueType
 from app.models.user import User
 from app.repositories.issue_repository import IssueRepository
 from app.repositories.project_repository import ProjectRepository
+from app.repositories.user_repository import UserRepository
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.schemas.common import APIResponse, Page, PageMeta
 from app.schemas.issue import IssueCreate, IssueOut, IssueUpdate
 from app.services.issue_service import IssueService
+from app.utils.email import format_issue_notification, send_email
 from app.websockets.manager import manager
 from app.utils.pagination import get_skip_limit
 
@@ -79,6 +81,19 @@ async def create_issue(
 
     issue = await IssueService().create(current_user.id, project, payload)
     issue_out = IssueOut.model_validate(issue)
+    if issue.assignee_id:
+        assignee = await UserRepository().get_by_id(issue.assignee_id)
+        if assignee:
+            subject, body = format_issue_notification(
+                issue.issue_key,
+                issue.title,
+                issue.status.value,
+                "Assigned",
+                description=issue.description,
+                assignee_email=assignee.email,
+                reporter_email=current_user.email,
+            )
+            await send_email(subject, body, [assignee.email])
     await manager.broadcast_project(
         str(project.id),
         {"type": "issue.created", "project_id": str(project.id), "issue": issue_out.model_dump(by_alias=True)},
@@ -122,8 +137,45 @@ async def update_issue(
     if workspace is None or workspace.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized")
 
+    previous_status = issue.status
+    previous_assignee = issue.assignee_id
     issue = await IssueService().update(issue, payload)
     issue_out = IssueOut.model_validate(issue)
+    if issue.assignee_id and issue.assignee_id != previous_assignee:
+        assignee = await UserRepository().get_by_id(issue.assignee_id)
+        if assignee:
+            subject, body = format_issue_notification(
+                issue.issue_key,
+                issue.title,
+                issue.status.value,
+                "Assigned",
+                description=issue.description,
+                assignee_email=assignee.email,
+                reporter_email=current_user.email,
+            )
+            await send_email(subject, body, [assignee.email])
+    if issue.status != previous_status:
+        recipients = []
+        reporter = await UserRepository().get_by_id(issue.reporter_id)
+        reporter_email = reporter.email if reporter else None
+        if reporter_email:
+            recipients.append(reporter_email)
+        assignee = None
+        if issue.assignee_id:
+            assignee = await UserRepository().get_by_id(issue.assignee_id)
+            if assignee:
+                recipients.append(assignee.email)
+        if recipients:
+            subject, body = format_issue_notification(
+                issue.issue_key,
+                issue.title,
+                issue.status.value,
+                "Status updated",
+                description=issue.description,
+                assignee_email=assignee.email if issue.assignee_id and assignee else None,
+                reporter_email=reporter_email,
+            )
+            await send_email(subject, body, recipients)
     await manager.broadcast_project(
         str(project.id),
         {"type": "issue.updated", "project_id": str(project.id), "issue": issue_out.model_dump(by_alias=True)},

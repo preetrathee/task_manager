@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from beanie import PydanticObjectId
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.board import BoardType
 
@@ -28,6 +28,8 @@ class BoardUpdate(BaseModel):
 
 
 class BoardColumnOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
     id: PydanticObjectId = Field(..., alias="_id")
     board_id: PydanticObjectId
     name: str
@@ -37,11 +39,10 @@ class BoardColumnOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        populate_by_name = True
-
 
 class BoardOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
     id: PydanticObjectId = Field(..., alias="_id")
     project_id: PydanticObjectId
     name: str
@@ -51,6 +52,3 @@ class BoardOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     columns: List[BoardColumnOut] = Field(default_factory=list)
-
-    class Config:
-        populate_by_name = True

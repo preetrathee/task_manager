@@ -22,6 +22,10 @@ class Settings(BaseSettings):
 
     cors_origins: List[str] = []
 
+    gmail_credentials_path: str = Field("", alias="GMAIL_CREDENTIALS_PATH")
+    gmail_sender: str = Field("", alias="GMAIL_SENDER")
+    frontend_url: str = Field("http://localhost:5173", alias="FRONTEND_URL")
+
 
 @lru_cache
 def get_settings() -> Settings:

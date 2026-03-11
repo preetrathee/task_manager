@@ -18,18 +18,21 @@ router = APIRouter(prefix="/auth")
 
 @router.post("/register", response_model=APIResponse[UserOut], status_code=status.HTTP_201_CREATED)
 async def register_user(user_in: UserCreate) -> APIResponse[UserOut]:
-    user_repo = UserRepository()
-    existing_email = await user_repo.get_by_email(user_in.email.lower())
-    if existing_email:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    existing_username = await user_repo.get_by_username(user_in.username)
-    if existing_username:
-        raise HTTPException(status_code=400, detail="Username already registered")
+    try:
+        user_repo = UserRepository()
+        existing_email = await user_repo.get_by_email(user_in.email.lower())
+        if existing_email:
+            raise HTTPException(status_code=400, detail="Email already registered")
+        existing_username = await user_repo.get_by_username(user_in.username)
+        if existing_username:
+            raise HTTPException(status_code=400, detail="Username already registered")
 
-    auth_service = AuthService(user_repo)
-    user = await auth_service.register(user_in)
-    return APIResponse(data=UserOut.model_validate(user))
-
+        auth_service = AuthService(user_repo)
+        user = await auth_service.register(user_in)
+        return APIResponse(data=UserOut.model_validate(user))
+    except Exception as e:
+        print(f"Error during registration: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/login", response_model=Token)
 async def login(form_data: OAuth2PasswordRequestForm = Depends()) -> Token:

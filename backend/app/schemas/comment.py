@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from beanie import PydanticObjectId
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CommentCreate(BaseModel):
@@ -11,6 +11,8 @@ class CommentCreate(BaseModel):
 
 
 class CommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
     id: PydanticObjectId = Field(..., alias="_id")
     issue_id: PydanticObjectId
     author_id: PydanticObjectId
@@ -19,6 +21,3 @@ class CommentOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     edited_at: Optional[datetime] = None
-
-    class Config:
-        populate_by_name = True

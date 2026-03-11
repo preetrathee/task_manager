@@ -3,7 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { tokenStore } from "../api/client";
 
-const WS_URL = import.meta.env.VITE_WS_URL ?? "ws://localhost:8000/ws";
+const WS_URL =
+  import.meta.env.VITE_WS_URL ??
+  `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`;
 
 type RealtimeEvent = {
   type: string;

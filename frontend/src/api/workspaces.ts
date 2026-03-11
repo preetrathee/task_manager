@@ -10,3 +10,11 @@ export type Workspace = {
 };
 
 export const fetchWorkspaces = async () => apiFetch<ApiResponse<Workspace[]>>("/workspaces");
+
+export type WorkspaceCreate = {
+  name: string;
+  slug: string;
+};
+
+export const createWorkspace = async (payload: WorkspaceCreate) =>
+  apiFetch<ApiResponse<Workspace>>("/workspaces", { method: "POST", body: JSON.stringify(payload) });

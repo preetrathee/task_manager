@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Dict, List, Optional
 
 from beanie import PydanticObjectId
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.issue import IssuePriority, IssueStatus, IssueType, TimeTracking
 
@@ -47,6 +47,8 @@ class IssueUpdate(BaseModel):
 
 
 class IssueOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
     id: PydanticObjectId = Field(..., alias="_id")
     project_id: PydanticObjectId
     board_id: Optional[PydanticObjectId] = None
@@ -69,6 +71,3 @@ class IssueOut(BaseModel):
     time_tracking: TimeTracking
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        populate_by_name = True

@@ -5,6 +5,7 @@ const palette: Record<IssueStatus, string> = {
   "To Do": "bg-ink-100 text-ink-700",
   "In Progress": "bg-aurora-100 text-aurora-700",
   "In Review": "bg-sunset-100 text-sunset-700",
+  QA: "bg-blue-100 text-blue-700",
   Done: "bg-ink-900 text-ink-50",
   Blocked: "bg-red-100 text-red-700",
 };

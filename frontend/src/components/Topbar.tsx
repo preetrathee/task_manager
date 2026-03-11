@@ -1,16 +1,51 @@
 import { Bell, Search } from "lucide-react";
 
 import { useAuth } from "../app/auth";
+import { useActiveContext } from "../hooks/useActiveContext";
 import { Button } from "./Button";
 
 export const Topbar = () => {
   const { user, signOut } = useAuth();
+  const { workspaces, projects, workspaceId, projectId, setWorkspaceId, setProjectId, selectedWorkspace } =
+    useActiveContext();
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <p className="text-xs uppercase tracking-[0.3em] text-ink-400">Workspace</p>
-        <h1 className="section-title text-3xl text-ink-900">Aurora Labs</h1>
+        <h1 className="section-title text-3xl text-ink-900">{selectedWorkspace?.name ?? "Select workspace"}</h1>
+        <div className="mt-3 flex flex-wrap gap-3 text-xs text-ink-500">
+          <select
+            className="rounded-full border border-ink-100 bg-white/80 px-3 py-1"
+            value={workspaceId ?? ""}
+            onChange={(event) => setWorkspaceId(event.target.value)}
+          >
+            {workspaces.length === 0 && <option value="">No workspaces</option>}
+            {workspaces.map((workspace) => {
+              const id = workspace.id ?? workspace._id ?? "";
+              return (
+                <option key={id} value={id}>
+                  {workspace.name}
+                </option>
+              );
+            })}
+          </select>
+          <select
+            className="rounded-full border border-ink-100 bg-white/80 px-3 py-1"
+            value={projectId ?? ""}
+            onChange={(event) => setProjectId(event.target.value)}
+          >
+            {projects.length === 0 && <option value="">No projects</option>}
+            {projects.map((project) => {
+              const id = project.id ?? project._id ?? "";
+              return (
+                <option key={id} value={id}>
+                  {project.key} · {project.name}
+                </option>
+              );
+            })}
+          </select>
+        </div>
       </div>
 
       <div className="flex flex-1 items-center justify-end gap-3">
